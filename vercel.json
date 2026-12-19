@@ -16,6 +16,10 @@
       "destination": "/speaking/exam.html"
     },
     {
+      "source": "/cefr",
+      "destination": "/cefr/index.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin/index.html"
     }

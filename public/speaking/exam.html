@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Registon — AI Speaking imtihoni</title>
+<title>Registon — IELTS AI Speaking imtihoni</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <meta name="theme-color" content="#ef5123">
@@ -11,13 +11,13 @@
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="/speaking"><img src="/img/logo.png" alt="Registon o'quv markazi" width="148" height="38"><span class="sub">AI Speaking</span></a>
+  <a class="logo" href="/speaking"><img src="/img/logo.png" alt="Registon o'quv markazi" width="148" height="38"><span class="sub">IELTS AI Speaking</span></a>
 </header>
 
 <!-- 1. Boshlash -->
 <main class="wrap" id="step-start">
   <div class="card">
-    <h1>AI Speaking imtihoni</h1>
+    <h1>IELTS AI Speaking imtihoni</h1>
     <p class="muted">IELTS Speaking formatida: Part 1 — qisqa savollar, Part 2 — kartochka bo'yicha monolog, Part 3 — muhokama. Jami ~12 daqiqa.</p>
     <form id="start-form" novalidate>
       <div class="grid2">
@@ -147,7 +147,7 @@ function say(text) {
     const [st, d] = await Promise.all([api('/api/speaking/status'), api('/api/directory').catch(() => dir)]);
     dir = d; renderDirectory();
     if (!st.enabled) {
-      $('#start-error').textContent = 'AI Speaking hozircha tayyor emas: savollar banki yoki AI kaliti sozlanmagan.';
+      $('#start-error').textContent = 'IELTS AI Speaking hozircha tayyor emas: savollar banki yoki AI kaliti sozlanmagan.';
       $('#start-error').classList.remove('hidden'); $('#start-btn').disabled = true;
     }
   } catch (e) {}

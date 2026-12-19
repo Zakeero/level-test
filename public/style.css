@@ -315,6 +315,11 @@ code.codev { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-s
 .pick-exam { padding: 18px; }
 .exam-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 640px) { .exam-two { grid-template-columns: 1fr; } }
+.exam-two.exam-three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .exam-two.exam-three { grid-template-columns: 1fr; } }
+header.top .top-links { display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 560px) { header.top .top-links { display: none; } }
+.soon-badge { display: inline-block; background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-top: 6px; }
 .exam-opt { display: block; border: 2px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; text-decoration: none; color: inherit; }
 .exam-opt b { display: block; font-size: 16px; margin-bottom: 4px; }
 .exam-opt span { display: block; font-size: 14px; }

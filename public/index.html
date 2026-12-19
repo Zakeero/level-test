@@ -12,23 +12,31 @@
 <body>
 <header class="top">
   <a class="logo" href="/"><img src="/img/logo.png" alt="Registon o'quv markazi" width="148" height="38"><span class="sub">Daraja testi</span></a>
-  <a class="btn btn-light btn-sm" href="/speaking" id="to-speaking-top">🎙 AI Speaking</a>
+  <nav class="top-links">
+    <a class="btn btn-light btn-sm" href="/speaking" id="to-speaking-top">🎙 IELTS Speaking</a>
+    <a class="btn btn-light btn-sm" href="/cefr">🗣 CEFR Speaking</a>
+  </nav>
 </header>
 
 <!-- 1. Ro'yxatdan o'tish -->
 <main class="wrap" id="step-start">
   <div class="card pick-exam">
     <h2 style="margin:0 0 10px">Qaysi imtihonni topshirasiz?</h2>
-    <div class="exam-two">
+    <div class="exam-two exam-three">
       <div class="exam-opt sel">
         <b>📝 Daraja testi</b>
         <span class="muted">Grammar, Reading, Listening — yozma test. Natija darhol chiqadi.</span>
         <span class="mini ok-text">Quyida davom eting ↓</span>
       </div>
       <a class="exam-opt" href="/speaking">
-        <b>🎙 AI Speaking imtihoni</b>
-        <span class="muted">Og'zaki imtihon: ustozlar tuzgan savollar beriladi, AI javobingizni tinglab IELTS bandini aytadi.</span>
-        <span class="mini brand-link">Speaking imtihoniga o'tish →</span>
+        <b>🎙 IELTS AI Speaking</b>
+        <span class="muted">IELTS formatidagi og'zaki imtihon: AI javobingizni tinglab 1–9 band beradi.</span>
+        <span class="mini brand-link">IELTS Speaking'ga o'tish →</span>
+      </a>
+      <a class="exam-opt" href="/cefr">
+        <b>🗣 CEFR AI Speaking</b>
+        <span class="muted">CEFR formatidagi og'zaki imtihon. Tez orada ishga tushadi.</span>
+        <span class="mini brand-link">CEFR Speaking'ga o'tish →</span>
       </a>
     </div>
   </div>
@@ -507,10 +515,10 @@ function renderResult(r) {
           ${q.ok ? '' : `<small>To'g'ri javob: <b>${esc(q.correct)}</b></small>`}
         </div>`).join('')}</div>` : ''}
     <div class="card cta-card">
-      <h2>🎙 Endi Speaking darajangizni ham bilib oling</h2>
+      <h2>🎙 Endi IELTS Speaking darajangizni ham bilib oling</h2>
       <p class="muted">Yozma test grammatika, o'qish va tinglashni o'lchaydi. Og'zaki nutqingizni AI imtihon oluvchi tekshiradi:
         12 daqiqalik suhbat, IELTS mezonlari bo'yicha band va xatolaringiz ustida ishlash rejasi.</p>
-      <p><a class="btn" id="to-speaking" href="/speaking/exam">Speaking imtihonini boshlash →</a></p>
+      <p><a class="btn" id="to-speaking" href="/speaking/exam">IELTS Speaking imtihonini boshlash →</a> <a class="btn btn-light" href="/cefr">CEFR Speaking →</a></p>
     </div>
     <p><a class="btn btn-light" href="/">Bosh sahifaga</a></p>`;
   // ma'lumotlarni Speaking formasiga olib o'tamiz — o'quvchi qayta yozmasin
