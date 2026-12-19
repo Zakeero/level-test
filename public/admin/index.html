@@ -545,6 +545,17 @@ b) is</pre>
 <!-- CEFR sessiya tafsiloti -->
 <dialog id="cf-dlg"><div class="card" id="cf-detail"></div></dialog>
 
+<!-- CEFR: ko'p savolni birvarakayiga qo'shish -->
+<dialog id="cf-bulk-dlg"><form class="card" id="cf-bulk-form" method="dialog" style="min-width:min(680px,92vw)">
+  <h2 id="cf-bulk-title">Ko'p savol qo'shish</h2>
+  <p class="mini muted" id="cf-bulk-help"></p>
+  <textarea name="text" rows="14" id="cf-bulk-text" style="font-family:ui-monospace,monospace;font-size:14px"></textarea>
+  <p class="mini muted" id="cf-bulk-count"></p>
+  <div id="cf-bulk-error" class="error hidden" style="white-space:pre-line"></div>
+  <div class="row" style="margin-top:16px"><span class="spacer"></span>
+    <button type="button" class="btn-light" data-close>Bekor qilish</button><button type="submit" id="cf-bulk-save">Qo'shish</button></div>
+</form></dialog>
+
 <!-- CEFR savol formasi -->
 <dialog id="cf-item-dlg"><form class="card" id="cf-item-form" method="dialog" style="min-width:min(640px,92vw)">
   <h2 id="cf-item-title">Savol</h2>
@@ -560,8 +571,10 @@ b) is</pre>
     <label>Savollar (har qatorda bittadan) *</label><textarea name="questions" rows="3"></textarea>
     <label>Rasmlar</label>
     <div id="cf-imgs" class="cf-imgs"></div>
-    <input type="file" id="cf-file" accept="image/jpeg,image/png,image/webp">
-    <p class="mini muted" id="cf-up-st">JPG, PNG yoki WEBP · 8 MB gacha</p>
+    <input type="file" id="cf-file" accept="image/jpeg,image/png,image/webp" multiple>
+    <p class="mini muted" id="cf-up-st">JPG, PNG yoki WEBP</p>
+    <div class="row" id="cf-url-row"><input id="cf-url" placeholder="yoki rasm havolasini qo'ying: https://..." style="flex:1">
+      <button type="button" class="btn-light btn-sm" id="cf-url-add">+ Havola</button></div>
     <label>Rasm tavsifi (rasm yuklanmaguncha o'quvchiga ko'rinadi)</label><input name="caption" placeholder="Picture 1: ... Picture 2: ...">
   </div>
   <div class="cf-f cf-tbl grid2">
@@ -1568,9 +1581,10 @@ $('#cf-new').onclick = () => openCfItem(null);
 const ln = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean);
 async function loadCfBank() {
   cfItems = await cfApi('/items');
-  $('#cf-items').innerHTML = Object.entries(CF_PART).map(([p, label]) => {
+  $('#cf-items').innerHTML = ['1.1', '1.2', '2', '3'].map((p) => [p, CF_PART[p]]).map(([p, label]) => {
     const list = cfItems.filter((x) => x.part === p);
     return `<div class="card"><div class="row"><h2 style="margin:0">${label}</h2><span class="pill">${list.length}</span><span class="spacer"></span>
+      <button class="btn-light btn-sm" data-cf-bulk="${p}">📋 Ko'p qo'shish</button>
       <button class="btn-light btn-sm" data-cf-add="${p}">+ Qo'shish</button></div>
       ${list.length ? `<div class="cf-list">${list.map((x) => {
         const imgs = ln(x.images);
@@ -1584,6 +1598,7 @@ async function loadCfBank() {
       }).join('')}</div>` : '<p class="muted">Hali yo\'q</p>'}</div>`;
   }).join('');
   document.querySelectorAll('[data-cf-add]').forEach((b) => b.onclick = () => openCfItem(null, b.dataset.cfAdd));
+  document.querySelectorAll('[data-cf-bulk]').forEach((b) => b.onclick = () => openCfBulk(b.dataset.cfBulk));
   document.querySelectorAll('[data-cf-edit]').forEach((el) => el.onclick = () => openCfItem(cfItems.find((x) => x.id === +el.dataset.cfEdit)));
 }
 function cfPartUi() {
@@ -1591,9 +1606,10 @@ function cfPartUi() {
   document.querySelectorAll('#cf-item-form .cf-img').forEach((el) => el.classList.toggle('hidden', !(p === '1.2' || p === '2')));
   document.querySelectorAll('#cf-item-form .cf-tbl').forEach((el) => el.classList.toggle('hidden', p !== '3'));
   $('#cf-l-title').textContent = p === '1.1' ? 'Savol matni *' : p === '3' ? 'Muhokama mavzusi *' : 'Mavzu nomi (o\'quvchiga ko\'rinmaydi) *';
-  $('#cf-file').classList.toggle('hidden', cfImgs.length >= (p === '2' ? 1 : 2) || !cfg.blob && !cfCfg?.blob);
+  $('#cf-file').classList.toggle('hidden', cfImgs.length >= (p === '2' ? 1 : 2) || (cfCfg && !cfCfg.blob));
   $('#cf-up-st').textContent = (cfCfg && !cfCfg.blob) ? 'Fayl ombori (Vercel Blob) ulanmagan — rasm yuklab bo\'lmaydi'
-    : `${p === '2' ? '1 ta' : '2 ta'} rasm · JPG, PNG yoki WEBP · 8 MB gacha`;
+    : `${p === '2' ? '1 ta' : '2 ta'} rasm · JPG, PNG yoki WEBP (avtomatik kichraytiriladi)`;
+  $('#cf-url-row').classList.toggle('hidden', cfImgs.length >= (p === '2' ? 1 : 2));
 }
 function cfPaintImgs() {
   $('#cf-imgs').innerHTML = cfImgs.map((u, i) => `<div class="cf-img-box"><img src="${esc(u)}" alt=""><button type="button" class="btn-light btn-sm" data-rm="${i}">✕</button></div>`).join('');
@@ -1617,23 +1633,85 @@ function openCfItem(x, part) {
   $('#cf-item-dlg').showModal();
 }
 $('#cf-item-form').part.onchange = cfPartUi;
+// Rasmni brauzerda 1600px gacha kichraytirib JPEG qilamiz — tez yuklanadi, o'quvchida ham tez ochiladi
+function shrinkImage(file, max = 1600, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Rasmni o\'qib bo\'lmadi — boshqa fayl tanlang')); };
+    img.src = url;
+  });
+}
+const cfMaxImgs = () => ($('#cf-item-form').part.value === '2' ? 1 : 2);
 $('#cf-file').onchange = async (e) => {
-  const file = e.target.files[0]; if (!file) return;
+  const files = [...e.target.files].slice(0, Math.max(0, cfMaxImgs() - cfImgs.length));
+  e.target.value = '';
+  if (!files.length) return;
   const st = $('#cf-up-st'), save = $('#cf-item-save');
-  if (file.size > 8 * 1024 * 1024) { st.textContent = '❌ Rasm 8 MB dan katta'; return; }
-  save.disabled = true; st.textContent = 'Yuklanmoqda... 0%';
+  save.disabled = true;
   try {
-    uploader ??= await import('/vendor/blob-upload.js');
-    const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-80);
-    const blob = await uploader.upload(`cefr-img/${safe}`, file, {
-      access: 'public', handleUploadUrl: '/api/admin/blob-upload',
-      headers: { Authorization: 'Bearer ' + token },
-      onUploadProgress: ({ percentage }) => { st.textContent = `Yuklanmoqda... ${Math.round(percentage)}%`; },
-    });
-    cfImgs.push(blob.url); cfPaintImgs();
-    st.textContent = '✅ Yuklandi';
-  } catch (ex) { st.textContent = '❌ Yuklab bo\'lmadi: ' + (ex.message || ex); }
-  e.target.value = ''; save.disabled = false; cfPartUi();
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw new Error(`${f.name}: faqat JPG, PNG yoki WEBP`);
+      st.textContent = `Yuklanmoqda ${i + 1}/${files.length}: ${f.name}…`;
+      const data = await shrinkImage(f);
+      const r = await cfApi('/image', 'POST', { data, mime: 'image/jpeg', name: f.name });
+      cfImgs.push(r.url); cfPaintImgs();
+    }
+    cfPartUi(); st.textContent = '✅ Yuklandi';
+  } catch (ex) { cfPartUi(); st.textContent = '❌ ' + (ex.message || ex); }
+  save.disabled = false;
+};
+$('#cf-url-add').onclick = () => {
+  const u = $('#cf-url').value.trim();
+  if (!/^https?:\/\/\S+$/i.test(u)) { $('#cf-up-st').textContent = '❌ To\'liq havola kiriting (https:// bilan)'; return; }
+  if (cfImgs.length >= cfMaxImgs()) return;
+  cfImgs.push(u); $('#cf-url').value = ''; cfPaintImgs(); cfPartUi();
+};
+
+// --- ko'p savolni birvarakayiga qo'shish ---
+const CF_BULK_HELP = {
+  '1.1': { help: 'Har bir qatorga bitta savol yozing.', sample: 'What is your favorite food?\nWhat do you usually do at the weekend?\nDo you prefer mornings or evenings? Why?' },
+  '1.2': { help: 'Har bir to\'plam alohida blok, bloklar orasida bo\'sh qator. 1-qator — mavzu nomi (o\'quvchiga ko\'rinmaydi), keyingi 2 qator — savollar. Rasmlarni keyin har bir to\'plamni ochib yuklaysiz.',
+    sample: 'Travelling\nWhat do you see in these pictures?\nWhich way of travelling do you prefer and why?\n\nShopping\nWhat do you see in these pictures?\nWhere do you prefer to buy things and why?' },
+  '2': { help: 'Har bir topshiriq alohida blok, bloklar orasida bo\'sh qator. 1-qator — mavzu nomi, keyingi 3 qator — savollar. Rasmni keyin har birini ochib yuklaysiz.',
+    sample: 'Decisions\nDescribe a hard decision you made.\nTell about the factors that help decision making.\nWhy is it hard to decide for some people?' },
+  '3': { help: 'Har bir mavzu alohida blok, bloklar orasida bo\'sh qator. 1-qator — mavzu, "+" bilan boshlangan qatorlar — For, "-" bilan boshlanganlari — Against (kamida 2 tadan).',
+    sample: 'Students should wear school uniforms.\n+ Uniforms make all students look equal.\n+ Parents spend less money on clothes.\n+ Uniforms help students feel part of the school.\n- Students cannot show their personality.\n- Uniforms can be uncomfortable.\n- Buying uniforms can be expensive.' },
+};
+let cfBulkPart = '1.1';
+function cfBulkCount() {
+  const t = $('#cf-bulk-text').value.trim();
+  const n = !t ? 0 : cfBulkPart === '1.1' ? t.split('\n').filter((l) => l.trim().length > 3).length : t.split(/\n\s*\n/).filter((b) => b.trim()).length;
+  $('#cf-bulk-count').textContent = n ? `${n} ta ${cfBulkPart === '1.1' ? 'savol' : 'blok'} qo'shiladi` : '';
+}
+function openCfBulk(part) {
+  cfBulkPart = part;
+  $('#cf-bulk-title').textContent = 'Ko\'p qo\'shish — ' + CF_PART[part];
+  $('#cf-bulk-help').textContent = CF_BULK_HELP[part].help;
+  $('#cf-bulk-text').value = ''; $('#cf-bulk-text').placeholder = 'Namuna:\n\n' + CF_BULK_HELP[part].sample;
+  showErr($('#cf-bulk-error'), ''); cfBulkCount();
+  $('#cf-bulk-dlg').showModal();
+}
+$('#cf-bulk-text').oninput = cfBulkCount;
+$('#cf-bulk-form').onsubmit = async (e) => {
+  e.preventDefault();
+  $('#cf-bulk-save').disabled = true;
+  try {
+    const r = await cfApi('/items/bulk', 'POST', { part: cfBulkPart, text: $('#cf-bulk-text').value });
+    $('#cf-bulk-dlg').close(); loadCfBank();
+    alert(`✅ ${r.added} ta qo'shildi`);
+  } catch (ex) { showErr($('#cf-bulk-error'), ex.message); }
+  $('#cf-bulk-save').disabled = false;
 };
 $('#cf-item-form').onsubmit = async (e) => {
   e.preventDefault(); const f = e.target;
