@@ -219,7 +219,7 @@ select:disabled { background: var(--soft); color: var(--muted); }
 .band-hero { text-align: center; padding: 26px 20px; }
 .band-num { font-size: 68px; font-weight: 800; line-height: 1; color: var(--brand); }
 .crit { display: grid; grid-template-columns: 150px 1fr 46px; gap: 10px; align-items: center; margin: 10px 0; }
-.crit .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.crit .bar { position: static; padding: 0; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
 .crit .bar > div { height: 100%; background: var(--brand); border-radius: 99px; }
 .crit b { text-align: right; font-variant-numeric: tabular-nums; }
 .crit .cm { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: -4px 0 6px; }
@@ -330,3 +330,52 @@ a.exam-opt:hover { border-color: var(--brand-200); background: var(--brand-50); 
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 14px; }
 @media (max-width: 860px) { .grid4 { grid-template-columns: repeat(2, 1fr); } }
 #spset-view table input[type=number] { width: 90px; padding: 7px 9px; }
+
+/* ---------- CEFR AI Speaking imtihoni ---------- */
+.wrap.wide-exam { max-width: 1040px; }
+.cx-card { padding-top: 18px; }
+.cx-top { display: flex; align-items: center; gap: 14px; justify-content: space-between; flex-wrap: wrap; }
+.cx-steps { display: flex; align-items: center; flex: 1; max-width: 420px; }
+.cx-steps span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px;
+  background: #e9eef2; color: #7a8790; flex-shrink: 0; transition: background .3s, color .3s; }
+.cx-steps span.now { background: var(--brand); color: #fff; box-shadow: 0 0 0 5px var(--brand-100); }
+.cx-steps span.done { background: #2f9e57; color: #fff; }
+.cx-steps i { flex: 1; height: 8px; background: #e9eef2; margin: 0 -2px; }
+.cx-steps i.done { background: #2f9e57; }
+.cx-body { display: grid; grid-template-columns: 1fr 190px; gap: 22px; margin-top: 20px; align-items: start; }
+@media (max-width: 720px) { .cx-body { grid-template-columns: 1fr; } .cx-side { order: -1; flex-direction: row !important; flex-wrap: wrap; justify-content: center; } }
+.cx-intro { background: var(--brand-50); border-left: 4px solid var(--brand); border-radius: 10px; padding: 14px 16px; font-size: 16px; line-height: 1.6; }
+.cx-images { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.cx-images.one { grid-template-columns: 1fr; max-width: 460px; }
+.cx-images img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.12); background: #eee; }
+.cx-q { font-size: 20px; font-weight: 700; margin: 8px 0 6px; }
+.cx-bullets { font-size: 17px; margin: 6px 0 0; padding-left: 22px; }
+.cx-bullets li { margin: 4px 0; }
+.cx-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+.cx-tbl th, .cx-tbl td { border: 1px solid #333; padding: 8px 10px; vertical-align: top; text-align: left; width: 50%; }
+.cx-tbl th { text-align: center; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.cx-tbl ul { margin: 0; padding-left: 18px; }
+.cx-side { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cx-timer { position: relative; width: 150px; height: 150px; }
+.cx-timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.cx-timer circle { fill: none; stroke-width: 9; }
+.cx-timer .bg { stroke: #eceff1; }
+.cx-timer .fg { stroke: #c8cfd4; stroke-linecap: round; transition: stroke-dashoffset .1s linear; }
+.cx-timer.prep .fg { stroke: #3b9fd1; }
+.cx-timer.speak .fg { stroke: var(--brand); }
+.cx-timer b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 46px; font-weight: 800; }
+.cx-state { font-weight: 700; text-align: center; }
+.cx-side .level-bar { width: 150px; }
+/* admin: CEFR savollar banki */
+.cf-list { display: grid; gap: 10px; margin-top: 12px; }
+.cf-row { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; background: #fff; }
+.cf-row:hover { border-color: var(--brand-200); background: var(--brand-50); }
+.cf-row.off { opacity: .55; }
+.cf-row ul { margin: 4px 0 0; padding-left: 18px; }
+.cf-thumbs { display: flex; gap: 6px; flex-shrink: 0; }
+.cf-thumbs img { width: 84px; height: 56px; object-fit: cover; border-radius: 6px; }
+.cf-noimg { display: grid; place-items: center; width: 84px; height: 56px; border-radius: 6px; background: var(--soft); font-size: 11px; color: var(--muted); text-align: center; }
+.cf-imgs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.cf-img-box { position: relative; }
+.cf-img-box img { width: 150px; height: 100px; object-fit: cover; border-radius: 8px; display: block; }
+.cf-img-box button { position: absolute; top: 4px; right: 4px; padding: 2px 8px; }

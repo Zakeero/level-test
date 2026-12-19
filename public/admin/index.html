@@ -17,6 +17,7 @@
     <button data-tab="tests">Testlar</button>
     <button data-tab="people">Ustoz va guruhlar</button>
     <button data-tab="speaking">🎙 IELTS Speaking</button>
+    <button data-tab="cefr">🗣 CEFR Speaking</button>
     <button id="logout">Chiqish</button>
   </nav>
 </header>
@@ -497,6 +498,82 @@ b) is</pre>
 <!-- Natija tafsiloti -->
 <dialog id="res-dlg"><div class="card" id="res-body"></div></dialog>
 
+<!-- CEFR AI Speaking -->
+<main class="wrap wide hidden" id="cefr-view">
+  <div class="card" id="cf-config"></div>
+  <div class="card">
+    <div class="row">
+      <h2 style="margin:0">CEFR Speaking natijalari</h2><span class="spacer"></span>
+      <button class="btn-light btn-sm" id="cf-bank-btn">📚 Savollar banki</button>
+    </div>
+    <div class="row" style="margin:12px 0">
+      <input id="cf-search" placeholder="Ism, telefon..." style="flex:2;min-width:170px">
+      <select id="cf-teacher" style="flex:1;min-width:150px"><option value="">Barcha ustozlar</option></select>
+      <select id="cf-status" style="flex:1;min-width:150px">
+        <option value="">Hammasi</option><option value="done">Yakunlangan</option><option value="open">Tugallanmagan</option>
+      </select>
+      <select id="cf-type" style="flex:1;min-width:150px">
+        <option value="">Hamma turdagi</option><option value="registon">Registon o'quvchisi</option><option value="guest">Kod bilan</option>
+      </select>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sana</th><th>O'quvchi</th><th>Ustoz / Guruh</th><th>Javoblar</th><th>AI ball</th><th>Ustoz bali</th></tr></thead>
+      <tbody id="cf-body"></tbody>
+    </table></div>
+  </div>
+</main>
+
+<!-- CEFR savollar banki -->
+<main class="wrap wide hidden" id="cfbank-view">
+  <div class="card">
+    <div class="row">
+      <button class="btn-light btn-sm" id="cf-back">← Natijalar</button>
+      <h2 style="margin:0">CEFR Speaking savollar banki</h2><span class="spacer"></span>
+      <button id="cf-new">+ Yangi savol</button>
+    </div>
+    <p class="muted" style="margin-top:10px">Har bir imtihonda har qismdan tasodifiy tanlanadi. Rasmi yuklangan to'plamlar birinchi navbatda tushadi.</p>
+    <ul class="muted" style="margin:0 0 4px 18px;font-size:14px">
+      <li><b>Part 1.1</b> — bitta qisqa shaxsiy savol. Imtihonda 3 tasi tushadi, kamida 6–10 ta bo'lsin.</li>
+      <li><b>Part 1.2</b> — 2 ta rasm va 2 ta savol (masalan: "What do you see in these pictures?").</li>
+      <li><b>Part 2</b> — 1 ta rasm va 3 ta savol.</li>
+      <li><b>Part 3</b> — muhokama mavzusi, "For" va "Against" ro'yxatlari (3 tadan band).</li>
+    </ul>
+  </div>
+  <div id="cf-items"></div>
+</main>
+
+<!-- CEFR sessiya tafsiloti -->
+<dialog id="cf-dlg"><div class="card" id="cf-detail"></div></dialog>
+
+<!-- CEFR savol formasi -->
+<dialog id="cf-item-dlg"><form class="card" id="cf-item-form" method="dialog" style="min-width:min(640px,92vw)">
+  <h2 id="cf-item-title">Savol</h2>
+  <label>Qism *</label>
+  <select name="part">
+    <option value="1.1">Part 1.1 — shaxsiy savol</option>
+    <option value="1.2">Part 1.2 — 2 ta rasm + 2 savol</option>
+    <option value="2">Part 2 — rasm + 3 savol</option>
+    <option value="3">Part 3 — for / against</option>
+  </select>
+  <label id="cf-l-title">Savol matni *</label><input name="title" required>
+  <div class="cf-f cf-img">
+    <label>Savollar (har qatorda bittadan) *</label><textarea name="questions" rows="3"></textarea>
+    <label>Rasmlar</label>
+    <div id="cf-imgs" class="cf-imgs"></div>
+    <input type="file" id="cf-file" accept="image/jpeg,image/png,image/webp">
+    <p class="mini muted" id="cf-up-st">JPG, PNG yoki WEBP · 8 MB gacha</p>
+    <label>Rasm tavsifi (rasm yuklanmaguncha o'quvchiga ko'rinadi)</label><input name="caption" placeholder="Picture 1: ... Picture 2: ...">
+  </div>
+  <div class="cf-f cf-tbl grid2">
+    <div><label>For (har qatorda bittadan) *</label><textarea name="pros" rows="4"></textarea></div>
+    <div><label>Against (har qatorda bittadan) *</label><textarea name="cons" rows="4"></textarea></div>
+  </div>
+  <label class="check"><input type="checkbox" name="active" checked> Faol (imtihonlarda ishlatiladi)</label>
+  <div id="cf-item-error" class="error hidden"></div>
+  <div class="row" style="margin-top:16px"><button type="button" class="btn-danger btn-sm hidden" id="cf-item-del">O'chirish</button><span class="spacer"></span>
+    <button type="button" class="btn-light" data-close>Bekor qilish</button><button type="submit" id="cf-item-save">Saqlash</button></div>
+</form></dialog>
+
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -539,7 +616,7 @@ function logout() {
 }
 $('#logout').onclick = logout;
 
-const TAB_OF = { results: 'results', tests: 'tests', content: 'tests', people: 'people', speaking: 'speaking', spbank: 'speaking', spcodes: 'speaking', spset: 'speaking' };
+const TAB_OF = { results: 'results', tests: 'tests', content: 'tests', people: 'people', speaking: 'speaking', spbank: 'speaking', spcodes: 'speaking', spset: 'speaking', cefr: 'cefr', cfbank: 'cefr' };
 function show(view) {
   document.querySelectorAll('main').forEach((m) => m.classList.add('hidden'));
   $(`#${view}-view`).classList.remove('hidden');
@@ -550,7 +627,7 @@ document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.onclick = () => {
   const t = b.dataset.tab;
   show(t);
   if (t === 'results') loadResults(); else if (t === 'tests') loadTests();
-  else if (t === 'speaking') loadSpeaking(); else loadPeople();
+  else if (t === 'speaking') loadSpeaking(); else if (t === 'cefr') loadCefr(); else loadPeople();
 });
 document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => b.closest('dialog').close());
 
@@ -1388,6 +1465,189 @@ $('#sp-item-form').onsubmit = async (e) => {
 };
 
 if (token) start();
+
+// ================= CEFR AI Speaking =================
+const cfApi = (u, m, b) => api('/cefr' + u, m, b);
+let cfCfg = null;
+async function loadCefr() {
+  const [c, rows] = await Promise.all([cfApi('/config'), cfApi('/sessions?' + cfFilters())]);
+  cfCfg = c;
+  const warn = [];
+  if (!c.key) warn.push('❌ GEMINI_API_KEY sozlanmagan — imtihon ishlamaydi');
+  if (!c.blob) warn.push('⚠️ Fayl ombori ulanmagan — ovoz yozuvlari va rasmlar saqlanmaydi');
+  if (!c.ready) warn.push('⚠️ Savollar banki yetarli emas: kamida 3 ta Part 1.1, 1 tadan Part 1.2, Part 2 va Part 3 kerak');
+  if (c.no_image > 0) warn.push(`🖼 ${c.no_image} ta rasmli savolga hali rasm yuklanmagan — o'quvchiga rasm o'rniga tavsif ko'rinadi`);
+  $('#cf-config').innerHTML = `
+    <div class="row"><h2 style="margin:0">🗣 CEFR AI Speaking</h2><span class="spacer"></span>
+      <span class="pill">${esc(c.model)}</span>
+      <a class="btn btn-light btn-sm" href="/cefr" target="_blank">O'quvchi sahifasi ↗</a></div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><span class="muted">Part 1.1 / 1.2 / 2 / 3</span><b>${c.p11} / ${c.p12} / ${c.p2} / ${c.p3}</b></div>
+      <div class="stat"><span class="muted">Yakunlangan imtihonlar</span><b>${c.done}</b></div>
+      <div class="stat"><span class="muted">O'rtacha ball (75 dan)</span><b>${c.avg_score}</b></div>
+    </div>
+    ${warn.length ? `<div class="notice" style="margin-top:12px">${warn.join('<br>')}</div>` : ''}
+    ${c.items === 0 ? '<p><button id="cf-seed">📚 Namuna savollar bankini yuklash</button></p>' : ''}
+    <p class="mini muted">Kirish kodlari IELTS bilan umumiy: <b>🎙 IELTS Speaking → 🔑 Kirish kodlari</b> bo'limida yaratiladi.</p>`;
+  if ($('#cf-seed')) $('#cf-seed').onclick = async () => { await cfApi('/seed', 'POST', {}); loadCefr(); };
+  const tsel = $('#cf-teacher'), cur = tsel.value;
+  tsel.innerHTML = '<option value="">Barcha ustozlar</option>' + teachers.map((t) => opt(t.id, t.name)).join('');
+  tsel.value = cur;
+  $('#cf-body').innerHTML = rows.length ? rows.map((r) => `
+    <tr class="click" data-cf="${r.id}">
+      <td>${fmt(r.started_at)}</td>
+      <td><b>${esc(r.student_name)}</b><br><small class="muted">${esc(r.phone)}</small></td>
+      <td>${r.student_type === 'guest'
+        ? `<span class="pill">kod bilan</span>${r.code ? `<br><small class="muted">${esc(r.code)}</small>` : ''}`
+        : `${esc(r.teacher) || '—'}<br><small class="muted">${esc(r.group_name)}</small>`}</td>
+      <td>${r.answers}</td>
+      <td>${r.score !== null && r.score !== undefined ? `<b style="font-size:16px">${r.score}</b><br><small class="muted">${esc(r.level)}</small>` : '<span class="pill">tugallanmagan</span>'}</td>
+      <td>${r.teacher_score !== null && r.teacher_score !== undefined ? `<b>${r.teacher_score}</b>` : '<span class="muted">—</span>'}</td>
+    </tr>`).join('') : '<tr><td colspan="6" class="muted">Hali imtihon topshirilmagan</td></tr>';
+  document.querySelectorAll('[data-cf]').forEach((tr) => tr.onclick = () => openCfSession(tr.dataset.cf));
+}
+const cfFilters = () => {
+  const p = new URLSearchParams();
+  [['search', '#cf-search'], ['teacher_id', '#cf-teacher'], ['status', '#cf-status'], ['type', '#cf-type']].forEach(([k, s]) => $(s)?.value && p.set(k, $(s).value));
+  return p.toString();
+};
+let cfT;
+['#cf-search', '#cf-teacher', '#cf-status', '#cf-type'].forEach((s) => $(s).addEventListener('input', () => { clearTimeout(cfT); cfT = setTimeout(loadCefr, 300); }));
+
+const CF_CRIT = { fluency: 'Fluency', vocabulary: 'Vocabulary', grammar: 'Grammar', pronunciation: 'Pronunciation', task: 'Task' };
+async function openCfSession(id) {
+  const s = await cfApi('/sessions/' + id);
+  const r = s.result, c = (r && r.criteria) || {};
+  $('#cf-detail').innerHTML = `
+    <div class="row"><h2 style="margin:0">${esc(s.student_name)}</h2><span class="spacer"></span>
+      <button class="btn-light btn-sm" onclick="this.closest('dialog').close()">✕</button></div>
+    <p class="muted">${esc(s.phone)} · ${esc(s.teacher) || '—'} · ${esc(s.group_name) || '—'}<br>${fmt(s.started_at)}</p>
+    ${r ? `<p><b style="font-size:26px">${r.score}</b> / 75 · ${esc(r.level)}</p>
+      ${Object.entries(CF_CRIT).filter(([k]) => c[k]).map(([k, l]) => `<div class="sec-row"><span class="name">${l}</span>
+        <div class="progress"><div style="width:${((c[k].score || 0) / 75) * 100}%"></div></div><span>${c[k].score ?? '—'}</span></div>`).join('')}
+      <p class="mini">${esc(r.summary || '')}</p>`
+    : '<div class="notice">Imtihon yakunlanmagan — umumiy baho yo\'q</div>'}
+    <h2 style="margin-top:16px">Javoblar</h2>
+    ${s.answers.map((a) => {
+      const an = a.analysis || {};
+      return `<details class="ans"><summary>Part ${esc(a.part)} · ${esc(a.question.slice(0, 70))}${a.question.length > 70 ? '…' : ''}
+        ${an.task_score !== null && an.task_score !== undefined ? `<span class="pill">${an.task_score} · ${esc(an.level || '')}</span>` : ''}</summary>
+        ${a.audio_url ? `<audio controls preload="none" src="${esc(a.audio_url)}"></audio>` : '<p class="mini">Yozuv saqlanmagan</p>'}
+        <p>${esc(a.transcript) || '<span class="mini">transkripsiya yo\'q</span>'}</p>
+        ${an.notes ? `<p class="mini">${Object.entries(an.notes).map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join('<br>')}</p>` : ''}
+        ${(an.errors || []).map((e) => `<div class="fix"><span class="said">✗ ${esc(e.said)}</span> → <span class="ok">✓ ${esc(e.better)}</span></div>`).join('')}
+      </details>`;
+    }).join('') || '<p class="muted">Javob yo\'q</p>'}
+    <form id="cf-teacher-form" style="margin-top:16px">
+      <h2>Ustoz bahosi</h2>
+      <div class="grid2">
+        <div><label>Ball (0–75)</label><input name="teacher_score" type="number" step="1" min="0" max="75" value="${s.teacher_score ?? ''}"></div>
+        <div><label>Izoh</label><input name="teacher_note" value="${esc(s.teacher_note || '')}"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button type="submit">Saqlash</button><span class="spacer"></span>
+        <button type="button" class="btn-danger btn-sm" id="cf-del">O'chirish</button></div>
+    </form>`;
+  $('#cf-teacher-form').onsubmit = async (e) => {
+    e.preventDefault();
+    await cfApi(`/sessions/${id}/teacher`, 'PUT', { teacher_score: e.target.teacher_score.value, teacher_note: e.target.teacher_note.value });
+    $('#cf-dlg').close(); loadCefr();
+  };
+  $('#cf-del').onclick = async () => {
+    if (!confirm('Bu imtihon va uning yozuvlari o\'chirilsinmi?')) return;
+    await cfApi('/sessions/' + id, 'DELETE'); $('#cf-dlg').close(); loadCefr();
+  };
+  $('#cf-dlg').showModal();
+}
+
+// --- CEFR savollar banki ---
+const CF_PART = { '1.1': 'Part 1.1 — shaxsiy savollar', '1.2': 'Part 1.2 — 2 ta rasm + 2 savol', '2': 'Part 2 — rasm + 3 savol', '3': 'Part 3 — for / against' };
+let cfItems = [], cfEditing = null, cfImgs = [];
+$('#cf-bank-btn').onclick = () => { show('cfbank'); loadCfBank(); };
+$('#cf-back').onclick = () => { show('cefr'); loadCefr(); };
+$('#cf-new').onclick = () => openCfItem(null);
+const ln = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean);
+async function loadCfBank() {
+  cfItems = await cfApi('/items');
+  $('#cf-items').innerHTML = Object.entries(CF_PART).map(([p, label]) => {
+    const list = cfItems.filter((x) => x.part === p);
+    return `<div class="card"><div class="row"><h2 style="margin:0">${label}</h2><span class="pill">${list.length}</span><span class="spacer"></span>
+      <button class="btn-light btn-sm" data-cf-add="${p}">+ Qo'shish</button></div>
+      ${list.length ? `<div class="cf-list">${list.map((x) => {
+        const imgs = ln(x.images);
+        return `<div class="cf-row ${x.active ? '' : 'off'}" data-cf-edit="${x.id}">
+          ${imgs.length ? `<div class="cf-thumbs">${imgs.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</div>`
+            : (p === '1.2' || p === '2') ? '<div class="cf-thumbs"><span class="cf-noimg">🖼 rasm yo\'q</span></div>' : ''}
+          <div><b>${esc(x.title)}</b>${x.active ? '' : ' <span class="pill">nofaol</span>'}
+            ${ln(x.questions).length ? `<ul class="mini">${ln(x.questions).map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
+            ${p === '3' ? `<p class="mini muted">For: ${ln(x.pros).length} ta · Against: ${ln(x.cons).length} ta</p>` : ''}</div>
+        </div>`;
+      }).join('')}</div>` : '<p class="muted">Hali yo\'q</p>'}</div>`;
+  }).join('');
+  document.querySelectorAll('[data-cf-add]').forEach((b) => b.onclick = () => openCfItem(null, b.dataset.cfAdd));
+  document.querySelectorAll('[data-cf-edit]').forEach((el) => el.onclick = () => openCfItem(cfItems.find((x) => x.id === +el.dataset.cfEdit)));
+}
+function cfPartUi() {
+  const f = $('#cf-item-form'), p = f.part.value;
+  document.querySelectorAll('#cf-item-form .cf-img').forEach((el) => el.classList.toggle('hidden', !(p === '1.2' || p === '2')));
+  document.querySelectorAll('#cf-item-form .cf-tbl').forEach((el) => el.classList.toggle('hidden', p !== '3'));
+  $('#cf-l-title').textContent = p === '1.1' ? 'Savol matni *' : p === '3' ? 'Muhokama mavzusi *' : 'Mavzu nomi (o\'quvchiga ko\'rinmaydi) *';
+  $('#cf-file').classList.toggle('hidden', cfImgs.length >= (p === '2' ? 1 : 2) || !cfg.blob && !cfCfg?.blob);
+  $('#cf-up-st').textContent = (cfCfg && !cfCfg.blob) ? 'Fayl ombori (Vercel Blob) ulanmagan — rasm yuklab bo\'lmaydi'
+    : `${p === '2' ? '1 ta' : '2 ta'} rasm · JPG, PNG yoki WEBP · 8 MB gacha`;
+}
+function cfPaintImgs() {
+  $('#cf-imgs').innerHTML = cfImgs.map((u, i) => `<div class="cf-img-box"><img src="${esc(u)}" alt=""><button type="button" class="btn-light btn-sm" data-rm="${i}">✕</button></div>`).join('');
+  document.querySelectorAll('#cf-imgs [data-rm]').forEach((b) => b.onclick = () => { cfImgs.splice(+b.dataset.rm, 1); cfPaintImgs(); cfPartUi(); });
+}
+function openCfItem(x, part) {
+  cfEditing = x;
+  const f = $('#cf-item-form');
+  f.part.value = x ? x.part : (part || '1.1');
+  f.title.value = x ? x.title : '';
+  f.questions.value = x ? x.questions : (f.part.value === '1.2' ? 'What do you see in these pictures?\n' : '');
+  f.caption.value = x ? x.caption : '';
+  f.pros.value = x ? x.pros : ''; f.cons.value = x ? x.cons : '';
+  f.active.checked = x ? x.active : true;
+  cfImgs = x ? ln(x.images) : [];
+  $('#cf-item-title').textContent = x ? 'Savolni tahrirlash' : 'Yangi savol';
+  $('#cf-item-del').classList.toggle('hidden', !x);
+  showErr($('#cf-item-error'), '');
+  $('#cf-file').value = '';
+  cfPaintImgs(); cfPartUi();
+  $('#cf-item-dlg').showModal();
+}
+$('#cf-item-form').part.onchange = cfPartUi;
+$('#cf-file').onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const st = $('#cf-up-st'), save = $('#cf-item-save');
+  if (file.size > 8 * 1024 * 1024) { st.textContent = '❌ Rasm 8 MB dan katta'; return; }
+  save.disabled = true; st.textContent = 'Yuklanmoqda... 0%';
+  try {
+    uploader ??= await import('/vendor/blob-upload.js');
+    const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-80);
+    const blob = await uploader.upload(`cefr-img/${safe}`, file, {
+      access: 'public', handleUploadUrl: '/api/admin/blob-upload',
+      headers: { Authorization: 'Bearer ' + token },
+      onUploadProgress: ({ percentage }) => { st.textContent = `Yuklanmoqda... ${Math.round(percentage)}%`; },
+    });
+    cfImgs.push(blob.url); cfPaintImgs();
+    st.textContent = '✅ Yuklandi';
+  } catch (ex) { st.textContent = '❌ Yuklab bo\'lmadi: ' + (ex.message || ex); }
+  e.target.value = ''; save.disabled = false; cfPartUi();
+};
+$('#cf-item-form').onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target;
+  const body = { part: f.part.value, title: f.title.value, questions: f.questions.value, images: cfImgs.join('\n'),
+    caption: f.caption.value, pros: f.pros.value, cons: f.cons.value, active: f.active.checked };
+  try {
+    cfEditing ? await cfApi('/items/' + cfEditing.id, 'PUT', body) : await cfApi('/items', 'POST', body);
+    $('#cf-item-dlg').close(); loadCfBank();
+  } catch (ex) { showErr($('#cf-item-error'), ex.message); }
+};
+$('#cf-item-del').onclick = async () => {
+  if (!cfEditing || !confirm('Bu savol o\'chirilsinmi?')) return;
+  await cfApi('/items/' + cfEditing.id, 'DELETE'); $('#cf-item-dlg').close(); loadCfBank();
+};
 </script>
 </body>
 </html>

@@ -20,6 +20,10 @@
       "destination": "/cefr/index.html"
     },
     {
+      "source": "/cefr/exam",
+      "destination": "/cefr/exam.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin/index.html"
     }

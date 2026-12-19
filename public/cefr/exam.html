@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registon — CEFR AI Speaking imtihoni</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="theme-color" content="#ef5123">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/cefr"><img src="/img/logo.png" alt="Registon o'quv markazi" width="148" height="38"><span class="sub">CEFR AI Speaking</span></a>
+</header>
+
+<!-- 1. Boshlash -->
+<main class="wrap" id="step-start">
+  <div class="card">
+    <h1>CEFR AI Speaking imtihoni</h1>
+    <p class="muted">Milliy sertifikat (Multilevel) formatida: Part 1.1 — shaxsiy savollar, Part 1.2 — rasmli savollar, Part 2 — rasm bo'yicha 3 savol, Part 3 — "for" va "against" muhokama. Jami ~12 daqiqa.</p>
+    <form id="start-form" novalidate>
+      <div class="grid2">
+        <div><label for="f-name">Ism va familiya *</label><input id="f-name" name="student_name" required placeholder="Aliyev Vali" autocomplete="name"></div>
+        <div><label for="f-phone">Telefon raqam *</label><input id="f-phone" name="phone" required placeholder="+998 90 123 45 67" inputmode="tel" autocomplete="tel"></div>
+      </div>
+
+      <label>Kim sifatida topshiryapsiz? *</label>
+      <div class="pick" id="who">
+        <label class="pick-opt"><input type="radio" name="student_type" value="registon" checked>
+          <span><b>Registon o'quvchisiman</b><small>Ustoz va guruhingizni tanlaysiz — bepul</small></span></label>
+        <label class="pick-opt"><input type="radio" name="student_type" value="guest">
+          <span><b>Kirish kodim bor</b><small>Markazdan olingan kodni kiritasiz</small></span></label>
+      </div>
+
+      <div class="grid2" id="dir-fields">
+        <div><label>Ustoz</label><input name="teacher" placeholder="Ustoz ismi"></div>
+        <div><label>Guruh</label><input name="group_name" placeholder="Masalan: B1-07"></div>
+      </div>
+
+      <div id="code-field" class="hidden">
+        <label for="f-code">Kirish kodi *</label>
+        <input id="f-code" name="code" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="12" style="text-transform:uppercase;letter-spacing:.08em">
+        <p class="mini" id="code-msg">Kodni Registon o'quv markazidan olasiz.</p>
+      </div>
+
+      <div class="rules">
+        <strong>🗣 Qanday o'tadi</strong>
+        <ul>
+          <li>Har bir qism boshida yo'riqnoma o'qiladi. <b>Signal eshitilganda gapirishni boshlaysiz</b> — mikrofon o'zi yonadi.</li>
+          <li><b>Part 1.1</b> — 3 ta savol, <b>Part 1.2</b> — 2 ta rasmli savol: har biriga 5 soniya tayyorgarlik, 30 soniya javob.</li>
+          <li><b>Part 2</b> — rasm va 3 savol: 1 daqiqa tayyorgarlik, 2 daqiqa gapirish.</li>
+          <li><b>Part 3</b> — mavzu va "for/against" ro'yxati: har biridan 2 tadan fikr tanlab, 1 daqiqa tayyorlanasiz va 2 daqiqa gapirasiz.</li>
+          <li>Vaqt tugaganda yozuv o'zi to'xtaydi. Erta tugatsangiz "Tugatdim" tugmasini bosing.</li>
+          <li>Tinch xonada o'tiring. Ovozingiz yozib olinadi va ustozingiz eshita oladi.</li>
+        </ul>
+        <label class="check"><input type="checkbox" id="agree"> Roziman, boshlashga tayyorman</label>
+      </div>
+
+      <div id="start-error" class="error hidden" role="alert"></div>
+      <p><button type="submit" id="start-btn">🎤 Mikrofonni tekshirib, boshlash</button></p>
+      <p class="disclaimer">Bu mashq imtihoni. Natija taxminiy ball va darajani ko'rsatadi va rasmiy sertifikat bali hisoblanmaydi.</p>
+    </form>
+  </div>
+</main>
+
+<!-- 2. Imtihon -->
+<main class="wrap wide-exam hidden" id="step-exam">
+  <div class="card cx-card">
+    <div class="cx-top">
+      <div class="cx-steps" id="cx-steps">
+        <span data-s="1">1</span><i></i><span data-s="2">2</span><i></i><span data-s="3">3</span>
+      </div>
+      <span class="part-badge" id="part-label">Part 1.1</span>
+    </div>
+
+    <div class="cx-body">
+      <div class="cx-main">
+        <div id="cx-intro" class="cx-intro hidden"></div>
+        <div id="cx-images" class="cx-images hidden"></div>
+        <p id="cx-caption" class="mini muted hidden"></p>
+        <p class="cx-q" id="cx-q"></p>
+        <ul class="cx-bullets hidden" id="cx-bullets"></ul>
+        <div id="cx-table" class="hidden"></div>
+      </div>
+      <div class="cx-side">
+        <div class="cx-timer" id="cx-timer">
+          <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="cx-ring" cx="60" cy="60" r="52"/></svg>
+          <b id="cx-sec">—</b>
+        </div>
+        <div class="cx-state" id="cx-state">Tinglang</div>
+        <div class="level-bar hidden" id="cx-level-wrap"><div id="level"></div></div>
+        <button class="btn-light hidden" id="done-btn">Tugatdim →</button>
+        <button class="btn-light hidden" id="skip-prep">Tayyorman →</button>
+      </div>
+    </div>
+    <div id="exam-error" class="error hidden" role="alert"></div>
+    <p class="mini" id="send-state"></p>
+  </div>
+</main>
+
+<!-- 3. Natija -->
+<main class="wrap hidden" id="step-result"></main>
+
+<footer class="foot">© Registon o'quv markazi</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+const params = new URLSearchParams(location.search);
+const FAST = params.get('fast') === '1';            // sinov uchun: vaqtlar qisqartiriladi
+let dir = { teachers: [], groups: [] }, session = null, plan = [], step = 0, stream = null;
+
+async function api(url, body) {
+  const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Xatolik yuz berdi'), { status: r.status });
+  return d;
+}
+
+// ---------- 1-qadam: forma ----------
+(async function init() {
+  try {
+    const [st, d] = await Promise.all([api('/api/cefr/status'), api('/api/directory').catch(() => dir)]);
+    dir = d; renderDirectory();
+    if (!st.enabled) {
+      $('#start-error').textContent = 'CEFR AI Speaking hozircha tayyor emas: savollar banki yoki AI kaliti sozlanmagan.';
+      $('#start-error').classList.remove('hidden'); $('#start-btn').disabled = true;
+    }
+  } catch (e) {}
+  const want = params.get('type');
+  if (want === 'guest' || want === 'registon') {
+    const r = document.querySelector(`input[name=student_type][value="${want}"]`);
+    if (r) r.checked = true;
+  }
+  applyWho();
+  try {
+    const carry = JSON.parse(sessionStorage.getItem('registan_student') || 'null');
+    if (carry && carry.student_name) {
+      $('#f-name').value = carry.student_name;
+      $('#f-phone').value = carry.phone || '';
+      if ($('#f-teacher') && carry.teacher_id) {
+        $('#f-teacher').value = carry.teacher_id; fillGroups(+carry.teacher_id || null);
+        if ($('#f-group') && carry.group_id) $('#f-group').value = carry.group_id;
+      }
+    }
+  } catch (e) {}
+  window.speechSynthesis?.getVoices();
+})();
+
+function renderDirectory() {
+  const hasT = dir.teachers.length > 0, hasG = dir.groups.length > 0;
+  if (!hasT && !hasG) return;
+  $('#dir-fields').innerHTML = `
+    ${hasT ? `<div><label for="f-teacher">Ustozingiz *</label><select id="f-teacher" name="teacher_id" required>
+      <option value="">— Ustozni tanlang —</option>
+      ${dir.teachers.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>`
+      : '<div><label>Ustoz</label><input name="teacher" placeholder="Ustoz ismi"></div>'}
+    ${hasG ? `<div><label for="f-group">Guruhingiz *</label><select id="f-group" name="group_id" required ${hasT ? 'disabled' : ''}>
+      <option value="">${hasT ? '— Avval ustozni tanlang —' : '— Guruhni tanlang —'}</option></select></div>`
+      : '<div><label>Guruh</label><input name="group_name" placeholder="Masalan: B1-07"></div>'}`;
+  if (hasG && !hasT) fillGroups(null);
+  if (hasT) $('#f-teacher').onchange = (e) => fillGroups(+e.target.value || null);
+}
+function fillGroups(teacherId) {
+  const sel = $('#f-group'); if (!sel) return;
+  const hasT = dir.teachers.length > 0;
+  const list = dir.groups.filter((g) => !hasT || g.teacher_id === teacherId || g.teacher_id === null);
+  if (hasT && !teacherId) { sel.innerHTML = '<option value="">— Avval ustozni tanlang —</option>'; sel.disabled = true; return; }
+  sel.disabled = false;
+  sel.innerHTML = `<option value="">${list.length ? '— Guruhni tanlang —' : 'Guruh yo\'q'}</option>` +
+    list.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+  if (list.length === 1) sel.value = list[0].id;
+}
+const isGuest = () => document.querySelector('input[name=student_type]:checked').value === 'guest';
+function applyWho() {
+  const guest = isGuest();
+  $('#dir-fields').classList.toggle('hidden', guest);
+  $('#code-field').classList.toggle('hidden', !guest);
+  if (guest) { $('#dir-fields').querySelectorAll('select, input').forEach((el) => { el.disabled = true; }); setTimeout(() => $('#f-code').focus(), 50); }
+  else renderDirectory();
+}
+document.querySelectorAll('input[name=student_type]').forEach((r) => { r.onchange = applyWho; });
+let codeTimer = null;
+$('#f-code').oninput = (e) => {
+  const raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  e.target.value = raw.length > 4 ? raw.slice(0, 4) + '-' + raw.slice(4) : raw;
+  const msg = $('#code-msg'); msg.className = 'mini';
+  clearTimeout(codeTimer);
+  if (raw.length < 6) { msg.textContent = 'Kodni Registon o\'quv markazidan olasiz.'; return; }
+  codeTimer = setTimeout(async () => {
+    try {
+      const d = await api('/api/speaking/code/check', { code: raw });
+      msg.textContent = d.ok ? '✓ Kod to\'g\'ri — boshlashingiz mumkin' : '✗ ' + d.error;
+      msg.className = 'mini ' + (d.ok ? 'ok-text' : 'err-text');
+    } catch (ex) { msg.textContent = ''; }
+  }, 400);
+};
+
+$('#start-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const err = $('#start-error'); err.classList.add('hidden');
+  const fail = (m) => { err.textContent = m; err.classList.remove('hidden'); };
+  const fd = Object.fromEntries(new FormData(e.target));
+  if (String(fd.student_name || '').trim().length < 3) return fail('Ism va familiyangizni to\'liq kiriting');
+  if (String(fd.phone || '').replace(/\D/g, '').length < 9) return fail('Telefon raqamingizni to\'g\'ri kiriting');
+  if (isGuest()) { if (String(fd.code || '').replace(/[^A-Za-z0-9]/g, '').length < 6) return fail('Kirish kodini to\'liq kiriting'); }
+  else {
+    if ($('#f-teacher') && !fd.teacher_id) return fail('Ustozingizni tanlang');
+    if ($('#f-group') && !fd.group_id) return fail('Guruhingizni tanlang');
+  }
+  if (!$('#agree').checked) return fail('Boshlashga tayyorligingizni belgilang');
+  $('#start-btn').disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (ex) {
+    $('#start-btn').disabled = false;
+    return fail('Mikrofonga ruxsat berilmadi. Brauzer so\'rovida "Allow" ni tanlang va qayta urinib ko\'ring.');
+  }
+  try {
+    session = await api('/api/cefr/sessions', fd);
+    plan = session.plan;
+    if (FAST) plan.forEach((s) => { if (s.prep) s.prep = Math.min(s.prep, 2); if (s.speak) s.speak = Math.min(s.speak, 4); });
+    $('#step-start').classList.add('hidden');
+    $('#step-exam').classList.remove('hidden');
+    startLevel();
+    step = 0; runStep();
+  } catch (ex) { fail(ex.message); }
+  $('#start-btn').disabled = false;
+};
+
+// ---------- ovoz: examiner (TTS) va signal ----------
+function speak(text) {
+  return new Promise((resolve) => {
+    if (FAST) { (window.__said ||= []).push(text); return setTimeout(resolve, 100); }
+    let settled = false;
+    const finish = () => { if (!settled) { settled = true; resolve(); } };
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-GB'; u.rate = 0.95;
+      const vs = speechSynthesis.getVoices();
+      const v = vs.find((x) => /en-GB/i.test(x.lang)) || vs.find((x) => /^en/i.test(x.lang));
+      if (v) u.voice = v;
+      u.onend = finish; u.onerror = finish;
+      speechSynthesis.speak(u);
+      setTimeout(() => { if (!speechSynthesis.speaking && !speechSynthesis.pending) finish(); }, 700);
+      setTimeout(finish, Math.min(45000, 1500 + text.split(/\s+/).length * 450));
+    } catch (e) { finish(); }
+  });
+}
+let actx;
+function beep() {
+  return new Promise((resolve) => {
+    try {
+      actx ||= new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.35, actx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.45);
+      o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.5);
+    } catch (e) {}
+    setTimeout(resolve, 550);
+  });
+}
+// mikrofon darajasi (faqat ko'rsatish uchun)
+function startLevel() {
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const an = actx.createAnalyser(); an.fftSize = 1024;
+    actx.createMediaStreamSource(stream).connect(an);
+    const d = new Float32Array(an.fftSize);
+    const tick = () => {
+      an.getFloatTimeDomainData(d);
+      let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+      $('#level').style.width = Math.min(100, Math.sqrt(s / d.length) * 900) + '%';
+      requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) {}
+}
+
+// ---------- taymer (doira) ----------
+const RING = 2 * Math.PI * 52;
+let tickIv = null;
+function countdown(total, mode, onSkipBtn) {
+  return new Promise((resolve) => {
+    const ring = $('#cx-ring');
+    ring.style.strokeDasharray = RING;
+    $('#cx-timer').className = 'cx-timer ' + mode;
+    let left = total, done = false;
+    const paint = () => {
+      $('#cx-sec').textContent = Math.max(0, Math.ceil(left));
+      ring.style.strokeDashoffset = RING * (1 - Math.max(0, left) / total);
+    };
+    const end = () => { if (done) return; done = true; clearInterval(tickIv); if (onSkipBtn) onSkipBtn.onclick = null; resolve(); };
+    if (onSkipBtn) onSkipBtn.onclick = end;
+    paint();
+    const t0 = Date.now();
+    clearInterval(tickIv);
+    tickIv = setInterval(() => { left = total - (Date.now() - t0) / 1000; paint(); if (left <= 0) end(); }, 100);
+  });
+}
+function idleTimer() { clearInterval(tickIv); $('#cx-timer').className = 'cx-timer'; $('#cx-sec').textContent = '—'; $('#cx-ring').style.strokeDashoffset = RING; }
+
+// ---------- ekran ----------
+function paintSteps(section) {
+  document.querySelectorAll('#cx-steps span').forEach((el) => {
+    const n = +el.dataset.s;
+    el.className = n < section ? 'done' : n === section ? 'now' : '';
+    el.textContent = n < section ? '✓' : n;
+  });
+  document.querySelectorAll('#cx-steps i').forEach((el, i) => { el.className = i + 1 < section ? 'done' : ''; });
+}
+function paintTask(s) {
+  paintSteps(s.section);
+  $('#part-label').textContent = 'Part ' + s.part;
+  const intro = s.kind === 'intro';
+  show('#cx-intro', intro);
+  if (intro) $('#cx-intro').textContent = s.text;
+  const imgs = (!intro && s.images) || [];
+  show('#cx-images', imgs.length > 0);
+  $('#cx-images').className = 'cx-images' + (imgs.length ? '' : ' hidden') + (imgs.length === 1 ? ' one' : '');
+  $('#cx-images').innerHTML = imgs.map((u) => `<img src="${esc(u)}" alt="">`).join('');
+  show('#cx-caption', !intro && !imgs.length && !!s.caption);
+  $('#cx-caption').textContent = s.caption ? '🖼 ' + s.caption : '';
+  $('#cx-q').textContent = intro ? '' : (s.part === '3' ? '' : `Question ${s.num}. ${s.text}`);
+  const bl = (!intro && s.bullets) || [];
+  show('#cx-bullets', bl.length > 0);
+  $('#cx-bullets').innerHTML = bl.map((b) => `<li>${esc(b)}</li>`).join('');
+  const isTable = !intro && s.part === '3';
+  show('#cx-table', isTable);
+  if (isTable) $('#cx-table').innerHTML = `<table class="cx-tbl">
+      <tr><th colspan="2">${esc(s.text)}</th></tr>
+      <tr><td><b>For</b></td><td><b>Against</b></td></tr>
+      <tr><td><ul>${(s.pros || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul></td>
+          <td><ul>${(s.cons || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul></td></tr></table>`;
+}
+const state = (t) => { $('#cx-state').textContent = t; };
+
+// ---------- imtihon oqimi ----------
+async function runStep() {
+  show('#done-btn', false); show('#skip-prep', false); show('#cx-level-wrap', false);
+  if (step >= plan.length) {
+    idleTimer(); state('Yakunlandi');
+    await speak(session.closing || 'Thank you. That is the end of the speaking test.');
+    return finishExam();
+  }
+  const s = plan[step];
+  paintTask(s);
+  idleTimer();
+  if (s.kind === 'intro') {
+    state('Yo\'riqnoma');
+    await speak(s.text);
+    await beep();
+    step++; return runStep();
+  }
+  state('Savolni tinglang');
+  await speak(s.say || s.text);
+  // tayyorgarlik
+  state(s.prep >= 30 ? 'Tayyorgarlik — o\'ylab oling' : 'Tayyorlaning');
+  show('#skip-prep', s.prep >= 30);
+  await countdown(s.prep, 'prep', s.prep >= 30 ? $('#skip-prep') : null);
+  show('#skip-prep', false);
+  await beep();
+  // gapirish
+  await record(s);
+  step++; return runStep();
+}
+
+function record(s) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    const mimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    const mime = mimes.find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+    let rec;
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined); }
+    catch (e) { fatal('Brauzer ovoz yozishni qo\'llab-quvvatlamadi: ' + e.message); return resolve(); }
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const t0 = Date.now();
+    rec.onstop = () => {
+      const sec = Math.round((Date.now() - t0) / 1000);
+      const type = rec.mimeType || 'audio/webm';
+      const blob = new Blob(chunks, { type });
+      if (blob.size > 1500) queueUpload(s, blob, type, sec);
+      else $('#send-state').innerHTML = '<span class="muted">Javob yozilmadi — keyingi savolga o\'tamiz.</span>';
+      resolve();
+    };
+    rec.start();
+    state('🔴 Gapiring');
+    show('#cx-level-wrap', true); show('#done-btn', true);
+    countdown(s.speak, 'speak', $('#done-btn')).then(() => {
+      show('#done-btn', false);
+      try { if (rec.state === 'recording') rec.stop(); else rec.onstop(); } catch (e) { resolve(); }
+    });
+  });
+}
+
+// ---------- javoblarni fonda yuborish ----------
+const pending = new Map();
+const toB64 = (blob) => new Promise((resolve, reject) => {
+  const fr = new FileReader();
+  fr.onload = () => resolve(String(fr.result).split(',')[1]);
+  fr.onerror = () => reject(new Error('Audio o\'qilmadi'));
+  fr.readAsDataURL(blob);
+});
+function queueUpload(s, blob, type, sec) {
+  const item = { idx: s.idx, blob, mime: type.split(';')[0], sec, state: 'sending' };
+  item.promise = send(item);
+  pending.set(s.idx, item);
+  $('#send-state').innerHTML = '<span class="muted">⬆ Javobingiz yuborilmoqda…</span>';
+}
+async function send(item) {
+  try {
+    await api(`/api/cefr/sessions/${session.session_id}/answers`, { idx: item.idx, audio: await toB64(item.blob), mime: item.mime, duration_sec: item.sec });
+    item.state = 'done';
+    $('#send-state').innerHTML = '<span class="ok-text">✓ Javob qabul qilindi</span>';
+  } catch (ex) { item.state = 'failed'; item.error = ex.message; }
+  return item;
+}
+
+async function finishExam() {
+  $('#step-exam').classList.add('hidden');
+  const box = $('#step-result'); box.classList.remove('hidden');
+  box.innerHTML = `<div class="card" style="text-align:center"><h2>Javoblaringiz baholanmoqda</h2>
+    <p class="muted" id="fin-note">Oxirgi javoblar yuborilmoqda. Sahifani yopmang.</p>
+    <div class="progress"><div style="width:60%"></div></div></div>`;
+  stream?.getTracks().forEach((t) => t.stop());
+  await Promise.all([...pending.values()].map((p) => p.promise));
+  const failed = [...pending.values()].filter((p) => p.state === 'failed');
+  if (failed.length) {
+    $('#fin-note').textContent = `${failed.length} ta javob qayta yuborilmoqda...`;
+    await Promise.all(failed.map((p) => { p.state = 'sending'; return (p.promise = send(p)); }));
+  }
+  const lost = [...pending.values()].filter((p) => p.state === 'failed').length;
+  if ($('#fin-note')) $('#fin-note').textContent = lost ? `${lost} ta javob yuborilmadi — hisobot qolganlari bo'yicha tuziladi.` : 'Hisobot tayyorlanmoqda. Bu 10–20 soniya oladi.';
+  try { renderResult(await api(`/api/cefr/sessions/${session.session_id}/finish`, {})); }
+  catch (ex) {
+    box.innerHTML = `<div class="card"><h2>Natijani hisoblab bo'lmadi</h2><p class="error">${esc(ex.message)}</p>
+      <p class="muted">Javoblaringiz saqlangan — ustozingiz ularni ko'ra oladi.</p>
+      <p><a class="btn" href="/cefr">Bosh sahifaga</a></p></div>`;
+  }
+}
+
+const CRIT = { fluency: 'Fluency & Coherence', vocabulary: 'Vocabulary', grammar: 'Grammar', pronunciation: 'Pronunciation', task: 'Task Achievement' };
+const PARTN = [['1.1', 'Part 1.1'], ['1.2', 'Part 1.2'], ['2', 'Part 2'], ['3', 'Part 3']];
+function renderResult(r) {
+  const c = r.criteria || {};
+  const crit = Object.entries(CRIT).filter(([k]) => c[k]).map(([k, label]) => `<div class="crit"><span>${label}</span>
+      <div class="bar"><div style="width:${((c[k].score || 0) / 75) * 100}%"></div></div><b>${c[k].score ?? '—'}</b>
+      <div class="cm">${esc(c[k].comment || '')}</div></div>`).join('');
+  const parts = r.parts ? PARTN.filter(([k]) => r.parts[k]).map(([k, l]) => `<li><b>${l}:</b> ${esc(r.parts[k])}</li>`).join('') : '';
+  $('#step-result').innerHTML = `
+    <div class="card band-hero">
+      <p class="muted">${esc(r.student_name || '')}</p>
+      <div class="band-num">${r.score ?? '—'}<small style="font-size:.4em;color:var(--muted)"> / 75</small></div>
+      <p><b>Taxminiy daraja: ${esc(r.level || '—')}</b></p>
+      <p class="mini muted">Milliy shkala: C1 — 65–75 · B2 — 51–64 · B1 — 38–50</p>
+      <p class="disclaimer" style="max-width:520px;margin:12px auto 0">Mashq imtihoni natijasi. Rasmiy sertifikat bali emas, ustozingiz bahosi bilan solishtiriladi.</p>
+    </div>
+    ${crit ? `<div class="card"><h2>Criteria</h2>${crit}</div>` : ''}
+    ${parts ? `<div class="card"><h2>Parts</h2><ul>${parts}</ul></div>` : ''}
+    ${r.summary ? `<div class="card"><h2>Examiner's summary</h2><p>${esc(r.summary)}</p></div>` : ''}
+    ${(r.strengths || []).length ? `<div class="card"><h2>What went well</h2><ul>${r.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
+    ${(r.improvements || []).length ? `<div class="card"><h2>Fix these first</h2>
+      ${r.improvements.map((i) => `<div class="fix"><b>${esc(i.issue || '')}</b><br>
+        <span class="said">✗ ${esc(i.example || '')}</span><br><span class="ok">✓ ${esc(i.better || '')}</span>
+        ${i.advice ? `<br><span class="mini">${esc(i.advice)}</span>` : ''}</div>`).join('')}</div>` : ''}
+    ${(r.next_steps || []).length ? `<div class="card"><h2>Practise before next time</h2><ol>${r.next_steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
+    <p class="row"><a class="btn btn-light" href="/cefr">Yangi imtihon</a><a class="btn btn-light" href="/speaking">IELTS Speaking</a><a class="btn btn-light" href="/">Daraja testi</a></p>`;
+  window.scrollTo(0, 0);
+}
+function fatal(msg) { $('#exam-error').textContent = msg; show('#exam-error', true); }
+</script>
+</body>
+</html>
