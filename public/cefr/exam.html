@@ -59,7 +59,7 @@
 
       <div id="start-error" class="error hidden" role="alert"></div>
       <p><button type="submit" id="start-btn">🎤 Mikrofonni tekshirib, boshlash</button></p>
-      <p class="disclaimer">Bu mashq imtihoni. Natija taxminiy ball va darajani ko'rsatadi va rasmiy sertifikat bali hisoblanmaydi.</p>
+      <p class="disclaimer">Imtihondan keyin natijangizni examiner beradi. Bu mashq imtihoni, rasmiy sertifikat emas.</p>
     </form>
   </div>
 </main>
@@ -220,6 +220,7 @@ $('#start-form').onsubmit = async (e) => {
   }
   try {
     session = await api('/api/cefr/sessions', fd);
+    session.student_name = String(fd.student_name || '').trim();
     plan = session.plan;
     if (FAST) plan.forEach((s) => { if (s.prep) s.prep = Math.min(s.prep, 2); if (s.speak) s.speak = Math.min(s.speak, 4); });
     $('#step-start').classList.add('hidden');
@@ -435,43 +436,18 @@ async function finishExam() {
     await Promise.all(failed.map((p) => { p.state = 'sending'; return (p.promise = send(p)); }));
   }
   const lost = [...pending.values()].filter((p) => p.state === 'failed').length;
-  if ($('#fin-note')) $('#fin-note').textContent = lost ? `${lost} ta javob yuborilmadi — hisobot qolganlari bo'yicha tuziladi.` : 'Hisobot tayyorlanmoqda. Bu 10–20 soniya oladi.';
-  try { renderResult(await api(`/api/cefr/sessions/${session.session_id}/finish`, {})); }
-  catch (ex) {
-    box.innerHTML = `<div class="card"><h2>Natijani hisoblab bo'lmadi</h2><p class="error">${esc(ex.message)}</p>
-      <p class="muted">Javoblaringiz saqlangan — ustozingiz ularni ko'ra oladi.</p>
-      <p><a class="btn" href="/cefr">Bosh sahifaga</a></p></div>`;
-  }
-}
-
-const CRIT = { fluency: 'Fluency & Coherence', vocabulary: 'Vocabulary', grammar: 'Grammar', pronunciation: 'Pronunciation', task: 'Task Achievement' };
-const PARTN = [['1.1', 'Part 1.1'], ['1.2', 'Part 1.2'], ['2', 'Part 2'], ['3', 'Part 3']];
-function renderResult(r) {
-  const c = r.criteria || {};
-  const crit = Object.entries(CRIT).filter(([k]) => c[k]).map(([k, label]) => `<div class="crit"><span>${label}</span>
-      <div class="bar"><div style="width:${((c[k].score || 0) / 75) * 100}%"></div></div><b>${c[k].score ?? '—'}</b>
-      <div class="cm">${esc(c[k].comment || '')}</div></div>`).join('');
-  const parts = r.parts ? PARTN.filter(([k]) => r.parts[k]).map(([k, l]) => `<li><b>${l}:</b> ${esc(r.parts[k])}</li>`).join('') : '';
-  $('#step-result').innerHTML = `
-    <div class="card band-hero">
-      <p class="muted">${esc(r.student_name || '')}</p>
-      <div class="band-num">${r.score ?? '—'}<small style="font-size:.4em;color:var(--muted)"> / 75</small></div>
-      <p><b>Taxminiy daraja: ${esc(r.level || '—')}</b></p>
-      <p class="mini muted">Milliy shkala: C1 — 65–75 · B2 — 51–64 · B1 — 38–50</p>
-      <p class="disclaimer" style="max-width:520px;margin:12px auto 0">Mashq imtihoni natijasi. Rasmiy sertifikat bali emas, ustozingiz bahosi bilan solishtiriladi.</p>
-    </div>
-    ${crit ? `<div class="card"><h2>Criteria</h2>${crit}</div>` : ''}
-    ${parts ? `<div class="card"><h2>Parts</h2><ul>${parts}</ul></div>` : ''}
-    ${r.summary ? `<div class="card"><h2>Examiner's summary</h2><p>${esc(r.summary)}</p></div>` : ''}
-    ${(r.strengths || []).length ? `<div class="card"><h2>What went well</h2><ul>${r.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
-    ${(r.improvements || []).length ? `<div class="card"><h2>Fix these first</h2>
-      ${r.improvements.map((i) => `<div class="fix"><b>${esc(i.issue || '')}</b><br>
-        <span class="said">✗ ${esc(i.example || '')}</span><br><span class="ok">✓ ${esc(i.better || '')}</span>
-        ${i.advice ? `<br><span class="mini">${esc(i.advice)}</span>` : ''}</div>`).join('')}</div>` : ''}
-    ${(r.next_steps || []).length ? `<div class="card"><h2>Practise before next time</h2><ol>${r.next_steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
-    <p class="row"><a class="btn btn-light" href="/cefr">Yangi imtihon</a><a class="btn btn-light" href="/speaking">IELTS Speaking</a><a class="btn btn-light" href="/">Daraja testi</a></p>`;
+  if ($('#fin-note')) $('#fin-note').textContent = 'Javoblaringiz saqlanmoqda…';
+  try { await api(`/api/cefr/sessions/${session.session_id}/finish`, {}); } catch (ex) {}
+  box.innerHTML = `<div class="card band-hero">
+      <div style="font-size:52px">✅</div>
+      <h2>Imtihon yakunlandi</h2>
+      <p>Rahmat, ${esc(session.student_name || '')}! Javoblaringiz qabul qilindi${lost ? ` (${lost} ta javob yuborilmadi)` : ''}.</p>
+      <p><b>Natijangizni examiner beradi.</b> Natija tayyor bo'lgach, siz bilan bog'lanishadi.</p>
+      <p class="row" style="justify-content:center"><a class="btn btn-light" href="/cefr">Bosh sahifa</a></p>
+    </div>`;
   window.scrollTo(0, 0);
 }
+
 function fatal(msg) { $('#exam-error').textContent = msg; show('#exam-error', true); }
 </script>
 </body>

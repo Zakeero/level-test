@@ -1292,8 +1292,10 @@ async function openSpSession(id) {
     ${r ? `<p><b style="font-size:26px">${r.overall_band}</b> band${r.cefr ? ` · ${esc(r.cefr)}` : ''}</p>
       ${Object.entries(SP_CRIT).map(([k, l]) => `<div class="sec-row"><span class="name">${l}</span>
         <div class="progress"><div style="width:${((r[k]?.band || 0) / 9) * 100}%"></div></div><span>${r[k]?.band ?? '—'}</span></div>`).join('')}
-      <p class="mini">${esc(r.summary || '')}</p>`
-    : '<div class="notice">Imtihon yakunlanmagan — umumiy baho yo\'q</div>'}
+      <p class="mini">${esc(r.summary || '')}</p>
+      <p><button class="btn-light btn-sm" id="cf-print">🖨 Natija varaqasi (o'quvchiga berish uchun)</button></p>`
+    : `<div class="notice">${s.finished_at ? 'Imtihon yakunlangan, lekin AI baholay olmadi (masalan, Gemini hisobida mablag\' tugagan).' : 'Imtihon yakunlanmagan — umumiy baho yo\'q.'}</div>`}
+    ${!r || s.answers.some((a) => a.analysis && a.analysis.failed) ? `<p><button class="btn-sm" id="cf-regrade">🔄 Qayta baholash</button> <span class="mini" id="cf-regrade-st"></span></p>` : ''}
     <h2 style="margin-top:16px">Javoblar</h2>
     ${s.answers.map((a) => {
       const an = a.analysis || {};
@@ -1514,7 +1516,8 @@ async function loadCefr() {
         ? `<span class="pill">kod bilan</span>${r.code ? `<br><small class="muted">${esc(r.code)}</small>` : ''}`
         : `${esc(r.teacher) || '—'}<br><small class="muted">${esc(r.group_name)}</small>`}</td>
       <td>${r.answers}</td>
-      <td>${r.score !== null && r.score !== undefined ? `<b style="font-size:16px">${r.score}</b><br><small class="muted">${esc(r.level)}</small>` : '<span class="pill">tugallanmagan</span>'}</td>
+      <td>${r.score !== null && r.score !== undefined ? `<b style="font-size:16px">${r.score}</b><br><small class="muted">${esc(r.level)}</small>`
+        : r.finished_at ? '<span class="pill" style="background:#fdecea;color:#b3261e">baholanmagan</span>' : '<span class="pill">tugallanmagan</span>'}</td>
       <td>${r.teacher_score !== null && r.teacher_score !== undefined ? `<b>${r.teacher_score}</b>` : '<span class="muted">—</span>'}</td>
     </tr>`).join('') : '<tr><td colspan="6" class="muted">Hali imtihon topshirilmagan</td></tr>';
   document.querySelectorAll('[data-cf]').forEach((tr) => tr.onclick = () => openCfSession(tr.dataset.cf));
@@ -1538,8 +1541,10 @@ async function openCfSession(id) {
     ${r ? `<p><b style="font-size:26px">${r.score}</b> / 75 · ${esc(r.level)}</p>
       ${Object.entries(CF_CRIT).filter(([k]) => c[k]).map(([k, l]) => `<div class="sec-row"><span class="name">${l}</span>
         <div class="progress"><div style="width:${((c[k].score || 0) / 75) * 100}%"></div></div><span>${c[k].score ?? '—'}</span></div>`).join('')}
-      <p class="mini">${esc(r.summary || '')}</p>`
-    : '<div class="notice">Imtihon yakunlanmagan — umumiy baho yo\'q</div>'}
+      <p class="mini">${esc(r.summary || '')}</p>
+      <p><button class="btn-light btn-sm" id="cf-print">🖨 Natija varaqasi (o'quvchiga berish uchun)</button></p>`
+    : `<div class="notice">${s.finished_at ? 'Imtihon yakunlangan, lekin AI baholay olmadi (masalan, Gemini hisobida mablag\' tugagan).' : 'Imtihon yakunlanmagan — umumiy baho yo\'q.'}</div>`}
+    ${!r || s.answers.some((a) => a.analysis && a.analysis.failed) ? `<p><button class="btn-sm" id="cf-regrade">🔄 Qayta baholash</button> <span class="mini" id="cf-regrade-st"></span></p>` : ''}
     <h2 style="margin-top:16px">Javoblar</h2>
     ${s.answers.map((a) => {
       const an = a.analysis || {};
@@ -1565,12 +1570,48 @@ async function openCfSession(id) {
     await cfApi(`/sessions/${id}/teacher`, 'PUT', { teacher_score: e.target.teacher_score.value, teacher_note: e.target.teacher_note.value });
     $('#cf-dlg').close(); loadCefr();
   };
+  if ($('#cf-print')) $('#cf-print').onclick = () => cfPrint(s);
+  if ($('#cf-regrade')) $('#cf-regrade').onclick = async () => {
+    const b = $('#cf-regrade'), st = $('#cf-regrade-st');
+    b.disabled = true; st.textContent = 'Baholanmoqda… (30–60 soniya)';
+    try {
+      const r = await cfApi(`/sessions/${id}/grade`, 'POST', {});
+      st.textContent = `✅ ${r.score} / 75 · ${r.level}` + (r.noAudio ? ` · ${r.noAudio} ta javobning yozuvi yo'q` : '');
+      loadCefr(); setTimeout(() => openCfSession(id), 600);
+    } catch (ex) { st.textContent = '❌ ' + ex.message; b.disabled = false; }
+  };
   $('#cf-del').onclick = async () => {
     if (!confirm('Bu imtihon va uning yozuvlari o\'chirilsinmi?')) return;
     await cfApi('/sessions/' + id, 'DELETE'); $('#cf-dlg').close(); loadCefr();
   };
   $('#cf-dlg').showModal();
 }
+
+// Examiner o'quvchiga beradigan natija varaqasi (chop etish yoki PDF)
+function cfPrint(s) {
+  const r = s.result || {}, c = r.criteria || {};
+  const w = window.open('', '_blank');
+  if (!w) return alert('Brauzer yangi oynani blokladi — ruxsat bering');
+  const rows = Object.entries(CF_CRIT).filter(([k]) => c[k]).map(([k, l]) => `<tr><td>${l}</td><td><b>${c[k].score ?? '—'}</b> / 75</td><td>${esc(c[k].comment || '')}</td></tr>`).join('');
+  const parts = r.parts ? [['1.1', 'Part 1.1'], ['1.2', 'Part 1.2'], ['2', 'Part 2'], ['3', 'Part 3']].filter(([k]) => r.parts[k]).map(([k, l]) => `<li><b>${l}:</b> ${esc(r.parts[k])}</li>`).join('') : '';
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>CEFR Speaking — ${esc(s.student_name)}</title>
+  <style>body{font:14px/1.5 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 20px;color:#222}
+  h1{font-size:20px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #ef5123;padding-bottom:10px}
+  .big{font-size:46px;font-weight:800;color:#ef5123}table{width:100%;border-collapse:collapse;margin:8px 0}td{border:1px solid #ddd;padding:6px 8px;vertical-align:top}
+  h2{font-size:15px;margin:18px 0 6px}.fix{margin:4px 0}.bad{color:#b3261e}.good{color:#1e7a3c}@media print{button{display:none}}</style></head><body>
+  <div class="top"><img src="/img/logo.png" height="38" alt="Registon"><div style="text-align:right"><h1>CEFR Speaking natijasi</h1><span>${fmt(s.started_at)}</span></div></div>
+  <p><b>${esc(s.student_name)}</b> · ${esc(s.phone)}${s.group_name ? ' · ' + esc(s.group_name) : ''}</p>
+  <p><span class="big">${s.teacher_score ?? r.score ?? '—'}</span> / 75 &nbsp; <b>Daraja: ${esc(s.teacher_score != null ? cfLevel(s.teacher_score) : r.level || '—')}</b></p>
+  <p style="font-size:12px;color:#666">Shkala: C1 65–75 · B2 51–64 · B1 38–50. Mashq imtihoni, rasmiy sertifikat emas.</p>
+  ${rows ? `<h2>Mezonlar</h2><table>${rows}</table>` : ''}
+  ${parts ? `<h2>Qismlar</h2><ul>${parts}</ul>` : ''}
+  ${(r.improvements || []).length ? `<h2>Ustida ishlash kerak</h2>${r.improvements.map((i) => `<div class="fix"><b>${esc(i.issue || '')}</b>: <span class="bad">✗ ${esc(i.example || '')}</span> → <span class="good">✓ ${esc(i.better || '')}</span>${i.advice ? ` — ${esc(i.advice)}` : ''}</div>`).join('')}` : ''}
+  ${(r.next_steps || []).length ? `<h2>Keyingi qadamlar</h2><ol>${r.next_steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+  ${s.teacher_note ? `<h2>Examiner izohi</h2><p>${esc(s.teacher_note)}</p>` : ''}
+  <p><button onclick="print()">🖨 Chop etish / PDF</button></p></body></html>`);
+  w.document.close();
+}
+const cfLevel = (n) => (n >= 65 ? 'C1' : n >= 51 ? 'B2' : n >= 38 ? 'B1' : 'B1 dan past');
 
 // --- CEFR savollar banki ---
 const CF_PART = { '1.1': 'Part 1.1 — shaxsiy savollar', '1.2': 'Part 1.2 — 2 ta rasm + 2 savol', '2': 'Part 2 — rasm + 3 savol', '3': 'Part 3 — for / against' };
